@@ -42,12 +42,20 @@ export default class GameScene extends Phaser.Scene {
     return key;
   }
 
+  getRaiseStepUnit() {
+    return Math.max(1, Number(this.smallBlind || 5));
+  }
+
+  getSliderCurve() {
+    const range = Math.max(0, this.maxRaiseTarget - this.minRaiseTarget);
+    return range > Math.max(100, (this.bigBlind || 10) * 20) ? 1.7 : 1;
+  }
+
   init(data) {
     if (!data || !data.username || !session || !session.flowGuard?.startedFromSplash) {
       this.scene.start("SplashScene");
       return;
     }
-
 
     this._isExitingToLobby = false;
     this.waitOverlay = null;
@@ -310,10 +318,10 @@ export default class GameScene extends Phaser.Scene {
     this.add.image(this.dealerX, this.dealerY, "dealer_girl").setScale(0.35);
     this.potY = this.dealerY + 180;
 
-    // --- COMMUNITY CARDS (5 CENTER SLOTS) ---
-    this.communityFinalScale = 0.38;
-    const communityY = h * 0.38;
-    const communitySpacing = 90;
+    // --- COMMUNITY CARDS (5 CENTER SLOTS — Prominent & Clear of All Seats/Cards) ---
+    this.communityFinalScale = 0.54;
+    const communityY = h * 0.40;
+    const communitySpacing = 118;
     const communityStartX = w / 2 - communitySpacing * 2;
 
     for (let i = 0; i < 5; i++) {
@@ -680,7 +688,7 @@ export default class GameScene extends Phaser.Scene {
       );
     });
 
- session.socket.off("force_exit_low_balance");
+    session.socket.off("force_exit_low_balance");
     session.socket.on("force_exit_low_balance", payload => {
       if (payload?.walletCoins !== undefined) {
         this.userData.coins = payload.walletCoins;
@@ -1096,73 +1104,80 @@ export default class GameScene extends Phaser.Scene {
     );
 
     // =========================================================================
-    // VERTICAL LUXURY BET SCROLL TOWER (100% GPU Texture-Baked for 60FPS Android)
+    // FULL-LENGTH VERTICAL LUXURY BET SCROLL TOWER (Below EXIT to Near Bottom)
     // =========================================================================
-    const towerX = w - 115;
-    const towerY = h * 0.53;
+    const towerW = 224;
+    const topMargin = 104; // Clean breathing space below EXIT button (EXIT bottom is at y = 85)
+    const bottomMargin = 28; // Clean breathing space above bottom screen edge
+    const towerH = Math.min(948, Math.max(680, Math.round(h - topMargin - bottomMargin)));
+    const towerX = w - 126;
+    const towerY = topMargin + towerH / 2;
     this.raiseTowerBaseX = towerX;
     this.raiseTowerBaseY = towerY;
 
     this.raiseContainer = this.add.container(towerX, towerY).setDepth(2200).setVisible(false);
 
-    const towerW = 196;
-    const towerH = 640;
-    const trackX = 44;
-    const trackW = 18;
-    const minY = -145; // Top of vertical track = MAX / ALL-IN
-    const maxY = 135;  // Bottom of vertical track = MIN
+    const trackX = 52;
+    const trackW = 22;
+    const minY = -towerH / 2 + 172; // Top of vertical track = MAX / ALL-IN
+    const maxY = towerH / 2 - 194;  // Bottom of vertical track = MIN
     this.sliderTrackX = trackX;
     this.sliderTrackW = trackW;
     this.sliderMinY = minY;
     this.sliderMaxY = maxY;
 
     // 1. Bake Entire Tower Frame + Track Well + Tick Marks into ONE GPU Sprite
-    const towerTexKey = this.bakeGraphicsTexture("raise_tower_master_bg", towerW + 24, towerH + 24, (g, cx, cy) => {
-      // Outer Crimson/Gold Halo
-      g.fillStyle(0xff0033, 0.14);
-      g.fillRoundedRect(cx - towerW / 2 - 8, cy - towerH / 2 - 8, towerW + 16, towerH + 16, 26);
-      // Main Obsidian Body
-      g.fillStyle(0x050508, 0.96);
-      g.fillRoundedRect(cx - towerW / 2, cy - towerH / 2, towerW, towerH, 22);
-      // Inner Luxury Gold Frame
-      g.lineStyle(2.5, 0xffcc00, 0.95);
-      g.strokeRoundedRect(cx - towerW / 2, cy - towerH / 2, towerW, towerH, 22);
-      // Subtle Inner Crimson Trim
-      g.lineStyle(1, 0xff0033, 0.45);
-      g.strokeRoundedRect(cx - towerW / 2 + 5, cy - towerH / 2 + 5, towerW - 10, towerH - 10, 18);
+    const towerTexKey = this.bakeGraphicsTexture(
+      `raise_tower_master_bg_${towerW}_${towerH}`,
+      towerW + 24,
+      towerH + 24,
+      (g, cx, cy) => {
+        // Outer Crimson/Gold Halo
+        g.fillStyle(0xff0033, 0.14);
+        g.fillRoundedRect(cx - towerW / 2 - 8, cy - towerH / 2 - 8, towerW + 16, towerH + 16, 26);
+        // Main Obsidian Body
+        g.fillStyle(0x050508, 0.96);
+        g.fillRoundedRect(cx - towerW / 2, cy - towerH / 2, towerW, towerH, 22);
+        // Inner Luxury Gold Frame
+        g.lineStyle(2.5, 0xffcc00, 0.95);
+        g.strokeRoundedRect(cx - towerW / 2, cy - towerH / 2, towerW, towerH, 22);
+        // Subtle Inner Crimson Trim
+        g.lineStyle(1, 0xff0033, 0.45);
+        g.strokeRoundedRect(cx - towerW / 2 + 5, cy - towerH / 2 + 5, towerW - 10, towerH - 10, 18);
 
-      // Top Amount Readout Box
-      g.fillStyle(0x14080c, 0.95);
-      g.fillRoundedRect(cx - towerW / 2 + 12, cy - towerH / 2 + 14, towerW - 24, 74, 14);
-      g.lineStyle(1.5, 0xffcc00, 0.85);
-      g.strokeRoundedRect(cx - towerW / 2 + 12, cy - towerH / 2 + 14, towerW - 24, 74, 14);
+        // Top Amount Readout Box
+        g.fillStyle(0x14080c, 0.95);
+        g.fillRoundedRect(cx - towerW / 2 + 14, cy - towerH / 2 + 14, towerW - 28, 82, 14);
+        g.lineStyle(1.5, 0xffcc00, 0.85);
+        g.strokeRoundedRect(cx - towerW / 2 + 14, cy - towerH / 2 + 14, towerW - 28, 82, 14);
 
-      // Tick marks along the vertical track
-      for (let t = 0; t <= 10; t++) {
-        const ty = cy + minY + (t / 10) * (maxY - minY);
-        const isMajor = t === 0 || t === 5 || t === 10;
-        g.lineStyle(isMajor ? 2 : 1, isMajor ? 0xffcc00 : 0x555555, isMajor ? 0.8 : 0.45);
-        g.beginPath();
-        g.moveTo(cx + trackX - trackW / 2 - (isMajor ? 10 : 6), ty);
-        g.lineTo(cx + trackX - trackW / 2 - 2, ty);
-        g.strokePath();
+        // Fine Tick Marks along the full vertical track (20 intervals)
+        for (let t = 0; t <= 20; t++) {
+          const ty = cy + minY + (t / 20) * (maxY - minY);
+          const isMajor = t % 5 === 0;
+          g.lineStyle(isMajor ? 2 : 1, isMajor ? 0xffcc00 : 0x555555, isMajor ? 0.85 : 0.45);
+          g.beginPath();
+          g.moveTo(cx + trackX - trackW / 2 - (isMajor ? 12 : 7), ty);
+          g.lineTo(cx + trackX - trackW / 2 - 2, ty);
+          g.strokePath();
+        }
+
+        // Track Well
+        g.fillStyle(0x14141c, 1);
+        g.fillRoundedRect(cx + trackX - trackW / 2, cy + minY, trackW, maxY - minY, 11);
+        g.lineStyle(2, 0x444455, 1);
+        g.strokeRoundedRect(cx + trackX - trackW / 2, cy + minY, trackW, maxY - minY, 11);
       }
-
-      // Track Well
-      g.fillStyle(0x14141c, 1);
-      g.fillRoundedRect(cx + trackX - trackW / 2, cy + minY, trackW, maxY - minY, 9);
-      g.lineStyle(2, 0x444455, 1);
-      g.strokeRoundedRect(cx + trackX - trackW / 2, cy + minY, trackW, maxY - minY, 9);
-    });
+    );
 
     const towerBgSprite = this.add.image(0, 0, towerTexKey);
     this.raiseContainer.add(towerBgSprite);
 
     // Header Title & Live Amount Text (letterSpacing: 0 for instant single-pass Canvas render)
     this.raiseHeaderLabel = this.add
-      .text(0, -towerH / 2 + 32, "RAISE TO", {
+      .text(0, -towerH / 2 + 34, "RAISE TO", {
         fontFamily: "Courier New",
-        fontSize: "14px",
+        fontSize: "15px",
         color: "#ffcc00",
         fontWeight: "bold"
       })
@@ -1170,9 +1185,9 @@ export default class GameScene extends Phaser.Scene {
     this.raiseHeaderLabel._cachedText = "RAISE TO";
 
     this.raiseAmountTextUI = this.add
-      .text(0, -towerH / 2 + 62, "0", {
+      .text(0, -towerH / 2 + 68, "0", {
         fontFamily: '"Anton", Impact, "sans-serif-black", sans-serif',
-        fontSize: "28px",
+        fontSize: "32px",
         color: "#ffffff",
         stroke: "#ff0033",
         strokeThickness: 4
@@ -1183,23 +1198,23 @@ export default class GameScene extends Phaser.Scene {
 
     // 2. Zero-Triangulation Hardware Fill Bars (Bottom-anchored Rectangles instead of Graphics.clear)
     this.raiseFillOuter = this.add
-      .rectangle(trackX, maxY, trackW - 2, 10, 0xff0033, 1)
+      .rectangle(trackX, maxY, trackW - 4, 10, 0xff0033, 1)
       .setOrigin(0.5, 1);
     this.raiseFillInner = this.add
-      .rectangle(trackX, maxY - 2, 6, 6, 0xffcc00, 0.85)
+      .rectangle(trackX, maxY - 2, 7, 6, 0xffcc00, 0.85)
       .setOrigin(0.5, 1);
     this.raiseContainer.add([this.raiseFillOuter, this.raiseFillInner]);
 
     // Draggable Luxury Gold & Crimson Thumb (Baked to GPU Sprites)
-    const thumbGlowKey = this.bakeGraphicsTexture("raise_thumb_glow_tex", 56, 56, (g, cx, cy) => {
+    const thumbGlowKey = this.bakeGraphicsTexture("raise_thumb_glow_lg_tex", 64, 64, (g, cx, cy) => {
       g.fillStyle(0xff0033, 0.35);
-      g.fillCircle(cx, cy, 26);
+      g.fillCircle(cx, cy, 30);
     });
-    const thumbKey = this.bakeGraphicsTexture("raise_thumb_knob_tex", 44, 44, (g, cx, cy) => {
+    const thumbKey = this.bakeGraphicsTexture("raise_thumb_knob_lg_tex", 52, 52, (g, cx, cy) => {
       g.fillStyle(0xffcc00, 1);
-      g.fillCircle(cx, cy, 18);
-      g.lineStyle(3.5, 0xffffff, 1);
-      g.strokeCircle(cx, cy, 18);
+      g.fillCircle(cx, cy, 21);
+      g.lineStyle(4, 0xffffff, 1);
+      g.strokeCircle(cx, cy, 21);
     });
 
     this.raiseThumbGlow = this.add.image(trackX, maxY, thumbGlowKey);
@@ -1223,12 +1238,14 @@ export default class GameScene extends Phaser.Scene {
       const localY = pointerY - this.raiseContainer.y;
       const clampedY = Phaser.Math.Clamp(localY, minY, maxY);
       const percent = (maxY - clampedY) / (maxY - minY);
-      const rawTarget = this.minRaiseTarget + percent * (this.maxRaiseTarget - this.minRaiseTarget);
+      const curve = this.getSliderCurve();
+      const curvedPercent = curve > 1 ? Math.pow(percent, curve) : percent;
+      const rawTarget = this.minRaiseTarget + curvedPercent * (this.maxRaiseTarget - this.minRaiseTarget);
       this.setSliderTargetBet(rawTarget, forceTextFlush);
     };
 
     const trackHitZone = this.add
-      .zone(trackX, (minY + maxY) / 2, 72, maxY - minY + 44)
+      .zone(trackX, (minY + maxY) / 2, 86, maxY - minY + 46)
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true, draggable: true });
     this.input.setDraggable(trackHitZone);
@@ -1262,9 +1279,9 @@ export default class GameScene extends Phaser.Scene {
     this.raiseContainer.add(trackHitZone);
 
     // + and - Fine-Tune Step Buttons at Top & Bottom of Track (Baked Circle Texture)
-    const stepCircleKey = this.bakeGraphicsTexture("raise_step_btn_tex", 42, 42, (g, cx, cy) => {
-      g.fillStyle(0x161622, 1).fillCircle(cx, cy, 18);
-      g.lineStyle(2, 0xffcc00, 0.9).strokeCircle(cx, cy, 18);
+    const stepCircleKey = this.bakeGraphicsTexture("raise_step_btn_lg_tex", 48, 48, (g, cx, cy) => {
+      g.fillStyle(0x161622, 1).fillCircle(cx, cy, 20);
+      g.lineStyle(2, 0xffcc00, 0.9).strokeCircle(cx, cy, 20);
     });
 
     const makeStepBtn = (bx, by, symbol, deltaSign) => {
@@ -1273,12 +1290,12 @@ export default class GameScene extends Phaser.Scene {
       const sTxt = this.add
         .text(0, -1, symbol, {
           fontFamily: '"Arial Black", "sans-serif-black", sans-serif',
-          fontSize: "20px",
+          fontSize: "22px",
           color: "#ffcc00"
         })
         .setOrigin(0.5);
       const sZone = this.add
-        .zone(0, 0, 42, 42)
+        .zone(0, 0, 52, 52)
         .setOrigin(0.5)
         .setInteractive({ useHandCursor: true });
 
@@ -1291,42 +1308,43 @@ export default class GameScene extends Phaser.Scene {
         if (this.sndClick) this.sndClick.play();
         sContainer.setScale(0.9);
         this.time.delayedCall(80, () => sContainer.setScale(1));
-        const step = 10;
+        const step = this.getRaiseStepUnit();
         this.setSliderTargetBet(this.currentRaiseTarget + deltaSign * step, true);
       });
       sContainer.add([sBg, sTxt, sZone]);
       return sContainer;
     };
 
-    const plusBtn = makeStepBtn(trackX, minY - 34, "+", 1);
-    const minusBtn = makeStepBtn(trackX, maxY + 34, "−", -1);
+    const plusBtn = makeStepBtn(trackX, minY - 38, "+", 1);
+    const minusBtn = makeStepBtn(trackX, maxY + 38, "−", -1);
     this.raiseContainer.add([plusBtn, minusBtn]);
 
     // 3. Vertical Quick-Preset Pills on the Left Column of the Tower (Baked to GPU Sprites)
+    const trackSpan = maxY - minY;
     const presets = [
-      { label: "MAX", y: -135, color: 0xff0033, getTarget: () => this.maxRaiseTarget },
+      { label: "MAX", y: minY + 12, color: 0xff0033, getTarget: () => this.maxRaiseTarget },
       {
         label: "POT",
-        y: -45,
+        y: minY + trackSpan * 0.34,
         color: 0xffcc00,
         getTarget: () => this.highestBet + Math.max(this.bigBlind, this.pot)
       },
       {
         label: "1/2 POT",
-        y: 45,
+        y: minY + trackSpan * 0.67,
         color: 0x00e5ff,
         getTarget: () => this.highestBet + Math.max(this.smallBlind, Math.floor(this.pot * 0.5))
       },
-      { label: "MIN", y: 135, color: 0x00ff88, getTarget: () => this.minRaiseTarget }
+      { label: "MIN", y: maxY - 12, color: 0x00ff88, getTarget: () => this.minRaiseTarget }
     ];
 
     presets.forEach(pr => {
-      const pContainer = this.add.container(-36, pr.y);
-      const pW = 92;
-      const pH = 42;
+      const pContainer = this.add.container(-42, pr.y);
+      const pW = 104;
+      const pH = 48;
 
       const makePresetTex = hovered =>
-        this.bakeGraphicsTexture(`preset_pill_${pr.color}_${hovered ? 1 : 0}`, pW + 8, pH + 8, (g, cx, cy) => {
+        this.bakeGraphicsTexture(`preset_pill_${pW}_${pH}_${pr.color}_${hovered ? 1 : 0}`, pW + 8, pH + 8, (g, cx, cy) => {
           g.fillStyle(hovered ? pr.color : 0x12121a, hovered ? 0.28 : 0.95);
           g.fillRoundedRect(cx - pW / 2, cy - pH / 2, pW, pH, 10);
           g.lineStyle(hovered ? 2.5 : 1.5, pr.color, 0.95);
@@ -1340,7 +1358,7 @@ export default class GameScene extends Phaser.Scene {
       const pTxt = this.add
         .text(0, 0, pr.label, {
           fontFamily: '"Anton", Impact, "sans-serif-black", sans-serif',
-          fontSize: "16px",
+          fontSize: "18px",
           color: "#ffffff",
           stroke: "#000000",
           strokeThickness: 3
@@ -1381,7 +1399,7 @@ export default class GameScene extends Phaser.Scene {
     // 4. Confirm & Cancel Buttons at the Bottom of the Vertical Tower (Baked to GPU Sprites)
     const makeTowerActionBtn = (by, bHeight, labelText, fillHex, borderHex, textColor, onTrigger) => {
       const bCont = this.add.container(0, by);
-      const bWidth = towerW - 26;
+      const bWidth = towerW - 28;
 
       const makeTowerBtnTex = hovered =>
         this.bakeGraphicsTexture(
@@ -1405,7 +1423,7 @@ export default class GameScene extends Phaser.Scene {
       const bTxt = this.add
         .text(0, 0, labelText, {
           fontFamily: '"Anton", Impact, "sans-serif-black", sans-serif',
-          fontSize: "21px",
+          fontSize: "23px",
           color: textColor,
           stroke: "#000000",
           strokeThickness: 4
@@ -1444,8 +1462,8 @@ export default class GameScene extends Phaser.Scene {
     };
 
     const confirmTowerBtn = makeTowerActionBtn(
-      224,
-      50,
+      towerH / 2 - 96,
+      54,
       "CONFIRM BET",
       0x072b14,
       0x00ff88,
@@ -1468,8 +1486,8 @@ export default class GameScene extends Phaser.Scene {
     );
 
     const cancelTowerBtn = makeTowerActionBtn(
-      282,
-      42,
+      towerH / 2 - 36,
+      46,
       "CANCEL",
       0x29070d,
       0xff0033,
@@ -1486,7 +1504,7 @@ export default class GameScene extends Phaser.Scene {
     // Mouse Wheel Support while Vertical Bet Tower is Open
     this.input.on("wheel", (pointer, gameObjects, dx, dy) => {
       if (!this.isRaising || !this.raiseContainer.visible) return;
-      const step = 10;
+      const step = this.getRaiseStepUnit();
       const direction = dy < 0 ? 1 : -1;
       this.setSliderTargetBet(this.currentRaiseTarget + direction * step, true);
     });
@@ -1518,10 +1536,11 @@ export default class GameScene extends Phaser.Scene {
     const minY = this.sliderMinY;
     const maxY = this.sliderMaxY;
     const trackX = this.sliderTrackX;
-    const snapUnit = 10;
+    const snapUnit = this.getRaiseStepUnit();
 
     let snapped = Math.round(targetBetAmount / snapUnit) * snapUnit;
-    if (targetBetAmount >= this.maxRaiseTarget) snapped = this.maxRaiseTarget;
+    if (targetBetAmount <= this.minRaiseTarget) snapped = this.minRaiseTarget;
+    else if (targetBetAmount >= this.maxRaiseTarget) snapped = this.maxRaiseTarget;
     const clampedTarget = Phaser.Math.Clamp(snapped, this.minRaiseTarget, this.maxRaiseTarget);
 
     if (
@@ -1539,13 +1558,16 @@ export default class GameScene extends Phaser.Scene {
     this._lastSliderMax = this.maxRaiseTarget;
     this.currentRaiseTarget = clampedTarget;
 
-    const snappedPercent =
+    const linearPercent =
       this.maxRaiseTarget <= this.minRaiseTarget
         ? 1
         : (this.currentRaiseTarget - this.minRaiseTarget) / (this.maxRaiseTarget - this.minRaiseTarget);
 
+    const curve = this.getSliderCurve();
+    const visualPercent = curve > 1 ? Math.pow(Phaser.Math.Clamp(linearPercent, 0, 1), 1 / curve) : linearPercent;
+
     // 1. Instant 120Hz Thumb & Fill Bar Transform (Pure math, zero Graphics.clear() or triangulation)
-    const thumbY = maxY - snappedPercent * (maxY - minY);
+    const thumbY = maxY - visualPercent * (maxY - minY);
     this.raiseThumb.x = trackX;
     this.raiseThumb.y = thumbY;
     if (this.raiseThumbGlow) {
@@ -2275,8 +2297,7 @@ export default class GameScene extends Phaser.Scene {
     const showHostStart = this.isPrivate && isHost && payload.phase === "waiting_240" && payload.activePlayers >= 2;
     this.waitOverlay.startBtn.setVisible(showHostStart);
 
-    // Show "+ ADD BALANCE" during countdown/waiting if player's current table stack is below max allowed buy-in
-   // Hide "+ ADD BALANCE" whenever table stack is already >= boot_wallet_max (e.g., won 5,000 on a 2,500 max table)
+    // Hide "+ ADD BALANCE" whenever table stack is already >= boot_wallet_max (e.g., won 5,000 on a 2,500 max table)
     const me = this.players.find(p => p.username.toLowerCase() === this.username);
     const currentStack = me ? Number(me.coins || 0) : 0;
     const walletCoins = Number(this.userData.coins || 0);
@@ -2454,7 +2475,6 @@ export default class GameScene extends Phaser.Scene {
     if (this.topUpModal.dim) this.topUpModal.dim.destroy();
     this.topUpModal = null;
   }
-
 
   showForceExitDialog(titleText, messageText) {
     if (this._isExitingToLobby) return;
