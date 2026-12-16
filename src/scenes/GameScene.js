@@ -1607,15 +1607,15 @@ export default class GameScene extends Phaser.Scene {
       g.lineStyle(2, 0xffcc00, 0.9);
       g.strokeRoundedRect(cx - width / 2, cy - height / 2, width, height, height / 2);
       g.fillStyle(0xffcc00, 1);
-      g.fillCircle(cx - width / 2 + 14, cy, 6);
+      g.fillCircle(cx - width / 2 + 17, cy, 7.5);
     });
 
     const pillSprite = this.add.image(0, 0, pillTexKey);
     const initialStr = Number(initialCoins || 0).toLocaleString();
     const text = this.add
-      .text(6, 0, initialStr, {
+      .text(8, 0, initialStr, {
         fontFamily: '"Arial Black", "sans-serif-black", sans-serif',
-        fontSize: "14px",
+        fontSize: "17px",
         color: "#ffd700",
         stroke: "#000000",
         strokeThickness: 3
@@ -1664,11 +1664,12 @@ export default class GameScene extends Phaser.Scene {
           : Number(this.userData.coins || 0);
 
       // 1. Balance Pill placed below avatar, outside loading circle
+      // 1. Balance Pill placed below avatar, outside loading circle
       const coinsBadge = this.createBalanceBadge(
         seatPositions[0].x,
-        seatPositions[0].y + 70,
-        134,
-        26,
+        seatPositions[0].y + 72,
+        160,
+        32,
         0,
         rawSelfCoins
       );
@@ -1676,9 +1677,9 @@ export default class GameScene extends Phaser.Scene {
 
       // 2. Name Text placed below Balance Pill
       const nameText = this.add
-        .text(seatPositions[0].x, seatPositions[0].y + 104, selfPlayer.username, {
+        .text(seatPositions[0].x, seatPositions[0].y + 110, selfPlayer.username, {
           fontFamily: '"Arial Black", "sans-serif-black", sans-serif',
-          fontSize: "21px",
+          fontSize: "25px",
           color: "#ffffff",
           stroke: "#000000",
           strokeThickness: 5
