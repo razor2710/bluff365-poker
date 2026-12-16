@@ -1728,10 +1728,33 @@ export default class GameScene extends Phaser.Scene {
       const elementRotation = pos.inward + 90;
 
       const opponentKey = `avatar_${p.username.toLowerCase().trim()}`;
+      const dpNum = p.dpNum ?? p.dp_num ?? null;
+      const botDpKey = dpNum ? `bot_dp_${dpNum}` : null;
+      const initialTexKey = this.textures.exists(opponentKey)
+        ? opponentKey
+        : botDpKey && this.textures.exists(botDpKey)
+        ? botDpKey
+        : "avatar";
+
       const avatar = this.add
-        .image(pos.x, pos.y, this.textures.exists(opponentKey) ? opponentKey : "avatar")
+        .image(pos.x, pos.y, initialTexKey)
         .setDisplaySize(avatarSize, avatarSize)
         .setAngle(elementRotation);
+
+      // Dynamically load & cache bot DP (1-20) once per session if not already in Phaser textures
+      if (botDpKey && !this.textures.exists(opponentKey) && !this.textures.exists(botDpKey)) {
+        const dpUrl = `https://api.bluff365.com/profiles/${dpNum}.png`;
+        this.load.setCORS("anonymous");
+        this.load.image(botDpKey, dpUrl);
+        this.load.once(`filecomplete-image-${botDpKey}`, () => {
+          if (avatar && avatar.scene && avatar.active) {
+            avatar.setTexture(botDpKey).setDisplaySize(avatarSize, avatarSize);
+          }
+        });
+        if (!this.load.isLoading()) {
+          this.load.start();
+        }
+      }
 
       // 1. Balance Pill placed below avatar, outside loading circle
       const coinsDist = 64;
