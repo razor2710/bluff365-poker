@@ -2908,7 +2908,7 @@ export default class GameScene extends Phaser.Scene {
             fontSize: "13px",
             color: badgeColor,
             stroke: "#000000",
-            strokeThickness: 3
+            strokeThickness: 4
           })
           .setOrigin(0.5)
           .setAngle(pv.label.angle || 0)
@@ -2936,8 +2936,8 @@ export default class GameScene extends Phaser.Scene {
           roleText = "BB";
         }
       }
-      const roleX = pv.seat.x + (pv.avatar.displayWidth / 2) * 0.88;
-      const roleY = pv.seat.y - (pv.avatar.displayHeight / 2) * 0.88;
+      const roleX = pv.seat.x + (pv.avatar.displayWidth / 2) * 0.94;
+      const roleY = pv.seat.y - (pv.avatar.displayHeight / 2) * 0.94;
 
       if (!roleText) {
         if (pv.roleBadge) {
@@ -2948,10 +2948,10 @@ export default class GameScene extends Phaser.Scene {
         pv.roleBadge = this.add
           .text(roleX, roleY, roleText, {
             fontFamily: '"Arial Black", "sans-serif-black", sans-serif',
-            fontSize: "13px",
+            fontSize: "17px",
             color: "#050505",
             backgroundColor: "#ffcc00",
-            padding: { x: 6, y: 2 }
+            padding: { x: 8, y: 3 }
           })
           .setOrigin(0.5)
           .setDepth(101);

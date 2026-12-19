@@ -167,20 +167,20 @@ export default class AlertManager {
     if (!AlertManager.activeToasts) AlertManager.activeToasts = [];
     AlertManager.activeToasts = AlertManager.activeToasts.filter(t => t.scene && t.scene.sys.isActive());
 
-    const text = scene.add.text(0, 0, message.toUpperCase(), {
+  const text = scene.add.text(0, 0, message.toUpperCase(), {
       fontFamily: "'Courier New', monospace",
-      fontSize: "18px",
+      fontSize: "22px",
       fontWeight: "bold",
       color: "#ffcc00", // Cyber Gold text
       align: "center",
-      metrics: { ascent: 15, descent: 4, fontSize: 19 }
+      metrics: { ascent: 19, descent: 5, fontSize: 24 }
     }).setOrigin(0.5);
 
-    const paddingX = 32;
-    const paddingY = 14;
-    const toastWidth = Math.max(280, Math.min(600, text.width + paddingX * 2));
+    const paddingX = 38;
+    const paddingY = 18;
+    const toastWidth = Math.max(340, Math.min(680, text.width + paddingX * 2));
     const toastHeight = text.height + paddingY * 2;
-    text.setWordWrapWidth(toastWidth - 40);
+    text.setWordWrapWidth(toastWidth - 48);
 
     const container = scene.add.container(0, 0);
     container.setDepth(999999);
